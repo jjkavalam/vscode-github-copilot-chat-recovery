@@ -95,7 +95,7 @@ def delete_at_index(obj, path, index):
 def replay_jsonl(filepath):
     """Replay all incremental patches in a .jsonl file and return the final state."""
     state = None
-    with open(filepath, "r") as f:
+    with open(filepath, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -121,7 +121,7 @@ def read_workspace_info(ws_dir):
     ws_json = ws_dir / "workspace.json"
     if ws_json.exists():
         try:
-            with open(ws_json) as f:
+            with open(ws_json, "r", encoding="utf-8") as f:
                 data = json.load(f)
             folder = data.get("folder", data.get("workspace", ""))
             # Strip file:// prefix for readability
@@ -138,7 +138,7 @@ def read_workspace_info(ws_dir):
 def peek_session(jsonl_path):
     """Extract session metadata by scanning the JSONL without full replay."""
     try:
-        with open(jsonl_path) as f:
+        with open(jsonl_path, "r", encoding="utf-8") as f:
             first_line = f.readline().strip()
             if not first_line:
                 return None
@@ -249,7 +249,7 @@ def convert_session(jsonl_path, output_path):
         "requests": copy.deepcopy(state.get("requests", [])),
     }
 
-    with open(output_path, "w") as f:
+    with open(output_path, "w", encoding="utf-8") as f:
         json.dump(export, f, indent=2, ensure_ascii=False)
 
     return {
