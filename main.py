@@ -244,6 +244,9 @@ def convert_session(jsonl_path, output_path):
         return None
 
     export = {
+        "creationDate": state.get("creationDate"),
+        "sessionId": state.get("sessionId"),
+        "customTitle": state.get("customTitle"),
         "responderUsername": state.get("responderUsername", "GitHub Copilot"),
         "initialLocation": state.get("initialLocation", "panel"),
         "requests": copy.deepcopy(state.get("requests", [])),
@@ -275,13 +278,15 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 examples:
-  python3 main.py                          List all sessions
-  python3 main.py <session-id>             Recover a session by ID
-  python3 main.py <session-id> -o ./out    Recover to a specific directory
+  python3 main.py                              List all sessions
+  python3 main.py <session-id>                 Recover a session by ID
+  python3 main.py <session-id> -o ./out        Recover to a specific directory
+  python3 main.py --since-days 7 -o ./out      Batch-recover last 7 days
         """,
     )
     parser.add_argument("session_id", nargs="?", default=None, help="Session ID to recover")
     parser.add_argument("-o", "--output-dir", default=".", help="Output directory (default: current dir)")
+    parser.add_argument("--since-days", type=int, default=None, help="Batch-recover all sessions from the last N days")
     args = parser.parse_args()
 
     storage_roots = [r for r in get_workspace_storage_roots() if r.exists()]
@@ -300,8 +305,37 @@ examples:
         sys.exit(0)
 
     # ── List mode (no session ID given) ──
-    if args.session_id is None:
+    if args.session_id is None and args.since_days is None:
         print_session_list(sessions)
+        return
+
+    # ── Batch recover by date ──
+    if args.since_days is not None:
+        import time
+        cutoff_ms = (time.time() - args.since_days * 86400) * 1000
+        os.makedirs(args.output_dir, exist_ok=True)
+        count = 0
+        failed = 0
+        for s in sessions:
+            created = s.get("created") or 0
+            if created < cutoff_ms:
+                continue
+            filename = sanitize_filename(s["title"]) + ".json"
+            output_path = os.path.join(args.output_dir, filename)
+            # Avoid overwriting files with duplicate titles
+            if os.path.exists(output_path):
+                base = sanitize_filename(s["title"])
+                filename = f"{base}_{s['session_id'][:8]}.json"
+                output_path = os.path.join(args.output_dir, filename)
+            result = convert_session(s["file"], output_path)
+            if result:
+                print(f"  ✓ {result['title']} ({result['turns']} turns)")
+                count += 1
+            else:
+                print(f"  ✗ Failed: {s['title']}", file=sys.stderr)
+                failed += 1
+        print(f"\nRecovered {count} session(s) to {args.output_dir}" +
+              (f" ({failed} failed)" if failed else ""))
         return
 
     # ── Recover a specific session ──

@@ -29,6 +29,23 @@ python3 main.py <session-id>
 python3 main.py <session-id> -o ./recovered   # Save to a specific directory
 ```
 
+### Batch recovering recent sessions
+
+Recover all sessions from the last N days in a single pass:
+
+```bash
+python3 main.py --since-days 7 -o ./recovered    # Last 7 days
+python3 main.py --since-days 14 -o ./recovered   # Last 14 days
+```
+
+Or use the convenience shell script (defaults to 7 days):
+
+```bash
+./recover_recent.sh              # Last 7 days
+./recover_recent.sh 14           # Last 14 days
+./recover_recent.sh 30 ./mydir   # Last 30 days, custom output directory
+```
+
 ### Importing into VS Code
 
 After recovering a session:
@@ -36,6 +53,10 @@ After recovering a session:
 1. **Cmd+Shift+P** (or Ctrl+Shift+P)
 2. Type **"Chat: Import Chat…"**
 3. Select the exported `.json` file
+
+Imported sessions will appear at their original position in the chat history timeline, not at the time of import.
+
+**Note:** There is currently no VS Code CLI command to auto-import chats — import must be done manually via the Command Palette.
 
 ## How it works
 
